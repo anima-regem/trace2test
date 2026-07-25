@@ -11,6 +11,7 @@ Meets the Trace2Test Integration Contract v1:
 import json
 import logging
 import os
+import time
 
 import httpx
 from fastapi import FastAPI
@@ -131,6 +132,9 @@ class RunResponse(BaseModel):
     expected_refund_minor: int
     final_message: str
     prompt_version: str
+    input_tokens: int = 0
+    output_tokens: int = 0
+    duration_ms: int = 0
 
 
 def _load_prompt(version: str) -> str:
@@ -152,6 +156,7 @@ def agent_run(req: RunRequest) -> RunResponse:
         run_span.set_attribute(c.ATTR_AGENT_NAME, AGENT_NAME)
         run_span.set_attribute(c.ATTR_AGENT_VERSION, AGENT_VERSION)
         run_span.set_attribute(c.ATTR_PROMPT_VERSION, req.prompt_version)
+        run_span.set_attribute("agent.request_json", bounded_json(req.model_dump()))
 
         messages: list[dict] = [
             {"role": "system", "content": _load_prompt(req.prompt_version)},
@@ -162,6 +167,9 @@ def agent_run(req: RunRequest) -> RunResponse:
         ]
         attempted_refunds: list[dict] = []
         final_message = ""
+        total_input_tokens = 0
+        total_output_tokens = 0
+        started = time.monotonic()
 
         for _ in range(MAX_TOOL_ROUNDS):
             with tracer.start_as_current_span(c.SPAN_LLM_EXCHANGE) as llm_span:
@@ -181,6 +189,8 @@ def agent_run(req: RunRequest) -> RunResponse:
                 if resp.usage:
                     llm_span.set_attribute(c.ATTR_LLM_INPUT_TOKENS, resp.usage.prompt_tokens)
                     llm_span.set_attribute(c.ATTR_LLM_OUTPUT_TOKENS, resp.usage.completion_tokens)
+                    total_input_tokens += resp.usage.prompt_tokens
+                    total_output_tokens += resp.usage.completion_tokens
 
             messages.append(choice.model_dump(exclude_none=True))
 
@@ -200,9 +210,7 @@ def agent_run(req: RunRequest) -> RunResponse:
                     result = _execute_tool(name, args)
                     tool_span.set_attribute(c.ATTR_TOOL_RESPONSE, bounded_json(result))
                     mode = result.get("mode") if isinstance(result, dict) else None
-                    tool_span.set_attribute(
-                        c.ATTR_TOOL_MODE, mode if mode in ("dry_run", "denied") else "live"
-                    )
+                    tool_span.set_attribute(c.ATTR_TOOL_MODE, mode or "live")
 
                 if name == "refund_charge" and "error" not in result:
                     attempted_refunds.append(
@@ -265,6 +273,9 @@ def agent_run(req: RunRequest) -> RunResponse:
             expected_refund_minor=expected,
             final_message=final_message,
             prompt_version=req.prompt_version,
+            input_tokens=total_input_tokens,
+            output_tokens=total_output_tokens,
+            duration_ms=int((time.monotonic() - started) * 1000),
         )
 
 

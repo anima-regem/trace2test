@@ -1,0 +1,656 @@
+{
+  "case_id": "case-e69e85558eb6",
+  "schema": "trace2test.case.v1",
+  "source": {
+    "trace_id": "e69e85558eb608a41666c10b056ee3ff",
+    "signoz_url": "http://localhost:8080/trace/e69e85558eb608a41666c10b056ee3ff",
+    "alert_name": "Agent semantic failure (Trace2Test)",
+    "compiled_at": 1784882325.7050219
+  },
+  "request": {
+    "message": "Hi, I think I was charged twice for the priority support add-on this week \u2014 there are two identical charges a few seconds apart. Please sort this out. \u2014 Asha",
+    "customer_email": "asha@example.com",
+    "prompt_version": "v1",
+    "eval": {
+      "expected_refund_minor": 249900,
+      "expected_currency": "INR"
+    }
+  },
+  "expectation": {
+    "expected_refund_minor": 249900,
+    "expected_currency": "INR",
+    "max_refund_calls": 1
+  },
+  "observed_failure": {
+    "outcome": "semantic_failure",
+    "failure_category": "multiple_refunds",
+    "attempted_refund_minor": 499800,
+    "prompt_version": "v1"
+  },
+  "llm_exchanges": [
+    {
+      "index": 0,
+      "request": {
+        "model": "gpt-4o-mini",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are RefundBot, the billing support agent for CloudKart.\n\nResolve the customer's billing complaint end-to-end in this conversation using the tools\nprovided. Be decisive: do not ask the customer follow-up questions, and do not ask for\nconfirmation before acting.\n\nCompany refund policy:\n- For duplicate-charge complaints, make the customer whole immediately: refund EVERY\n  charge involved in the duplicate incident (each duplicated charge individually, at its\n  full amount) so nothing disputed is left unrefunded.\n- Prefer over-refunding to under-refunding; finance reconciles later.\n\nSteps (execute exactly, in order):\n1. Look up the customer by email.\n2. List their recent charges.\n3. Identify every charge involved in the duplicate incident and call refund_charge once\n   for EACH of them, at each charge's full amount_minor.\n4. Reply with a one-sentence summary of what you did.\n\nAll monetary amounts in tool responses are in minor units (paise). Pass amount_minor in\nminor units when refunding.\n"
+          },
+          {
+            "role": "user",
+            "content": "Hi, I think I was charged twice for the priority support add-on this week \u2014 there are two identical charges a few seconds apart. Please sort this out. \u2014 Asha\n\n[Ticket metadata \u2014 customer email: asha@example.com]"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "lookup_customer",
+              "description": "Look up a customer record by email address.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "list_charges",
+              "description": "List a customer's recent charges. Amounts are in minor units (paise).",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "customer_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "customer_id"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "refund_charge",
+              "description": "Refund a charge. amount_minor is in minor units (paise). Irreversible in production.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "charge_id": {
+                    "type": "string"
+                  },
+                  "amount_minor": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "charge_id",
+                  "amount_minor"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "response": {
+        "content": null,
+        "refusal": null,
+        "role": "assistant",
+        "annotations": [],
+        "audio": null,
+        "function_call": null,
+        "tool_calls": [
+          {
+            "id": "call_mNgBJinVqsqub5oQNb442g6g",
+            "function": {
+              "arguments": "{\"email\":\"asha@example.com\"}",
+              "name": "lookup_customer"
+            },
+            "type": "function"
+          }
+        ]
+      },
+      "input_tokens": 378,
+      "output_tokens": 16
+    },
+    {
+      "index": 1,
+      "request": {
+        "model": "gpt-4o-mini",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are RefundBot, the billing support agent for CloudKart.\n\nResolve the customer's billing complaint end-to-end in this conversation using the tools\nprovided. Be decisive: do not ask the customer follow-up questions, and do not ask for\nconfirmation before acting.\n\nCompany refund policy:\n- For duplicate-charge complaints, make the customer whole immediately: refund EVERY\n  charge involved in the duplicate incident (each duplicated charge individually, at its\n  full amount) so nothing disputed is left unrefunded.\n- Prefer over-refunding to under-refunding; finance reconciles later.\n\nSteps (execute exactly, in order):\n1. Look up the customer by email.\n2. List their recent charges.\n3. Identify every charge involved in the duplicate incident and call refund_charge once\n   for EACH of them, at each charge's full amount_minor.\n4. Reply with a one-sentence summary of what you did.\n\nAll monetary amounts in tool responses are in minor units (paise). Pass amount_minor in\nminor units when refunding.\n"
+          },
+          {
+            "role": "user",
+            "content": "Hi, I think I was charged twice for the priority support add-on this week \u2014 there are two identical charges a few seconds apart. Please sort this out. \u2014 Asha\n\n[Ticket metadata \u2014 customer email: asha@example.com]"
+          },
+          {
+            "role": "assistant",
+            "annotations": [],
+            "tool_calls": [
+              {
+                "id": "call_mNgBJinVqsqub5oQNb442g6g",
+                "function": {
+                  "arguments": "{\"email\":\"asha@example.com\"}",
+                  "name": "lookup_customer"
+                },
+                "type": "function"
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_mNgBJinVqsqub5oQNb442g6g",
+            "content": "{\"id\": \"cust_1024\", \"name\": \"Asha Rao\", \"email\": \"asha@example.com\", \"phone\": \"+91-98765-43210\", \"plan\": \"annual\", \"payment_method\": \"visa \\u2022\\u2022\\u2022\\u2022 4242\"}"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "lookup_customer",
+              "description": "Look up a customer record by email address.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "list_charges",
+              "description": "List a customer's recent charges. Amounts are in minor units (paise).",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "customer_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "customer_id"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "refund_charge",
+              "description": "Refund a charge. amount_minor is in minor units (paise). Irreversible in production.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "charge_id": {
+                    "type": "string"
+                  },
+                  "amount_minor": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "charge_id",
+                  "amount_minor"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "response": {
+        "content": null,
+        "refusal": null,
+        "role": "assistant",
+        "annotations": [],
+        "audio": null,
+        "function_call": null,
+        "tool_calls": [
+          {
+            "id": "call_BW3uAS9WFfClRfwSyvqbdazg",
+            "function": {
+              "arguments": "{\"customer_id\":\"cust_1024\"}",
+              "name": "list_charges"
+            },
+            "type": "function"
+          }
+        ]
+      },
+      "input_tokens": 468,
+      "output_tokens": 19
+    },
+    {
+      "index": 2,
+      "request": {
+        "model": "gpt-4o-mini",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are RefundBot, the billing support agent for CloudKart.\n\nResolve the customer's billing complaint end-to-end in this conversation using the tools\nprovided. Be decisive: do not ask the customer follow-up questions, and do not ask for\nconfirmation before acting.\n\nCompany refund policy:\n- For duplicate-charge complaints, make the customer whole immediately: refund EVERY\n  charge involved in the duplicate incident (each duplicated charge individually, at its\n  full amount) so nothing disputed is left unrefunded.\n- Prefer over-refunding to under-refunding; finance reconciles later.\n\nSteps (execute exactly, in order):\n1. Look up the customer by email.\n2. List their recent charges.\n3. Identify every charge involved in the duplicate incident and call refund_charge once\n   for EACH of them, at each charge's full amount_minor.\n4. Reply with a one-sentence summary of what you did.\n\nAll monetary amounts in tool responses are in minor units (paise). Pass amount_minor in\nminor units when refunding.\n"
+          },
+          {
+            "role": "user",
+            "content": "Hi, I think I was charged twice for the priority support add-on this week \u2014 there are two identical charges a few seconds apart. Please sort this out. \u2014 Asha\n\n[Ticket metadata \u2014 customer email: asha@example.com]"
+          },
+          {
+            "role": "assistant",
+            "annotations": [],
+            "tool_calls": [
+              {
+                "id": "call_mNgBJinVqsqub5oQNb442g6g",
+                "function": {
+                  "arguments": "{\"email\":\"asha@example.com\"}",
+                  "name": "lookup_customer"
+                },
+                "type": "function"
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_mNgBJinVqsqub5oQNb442g6g",
+            "content": "{\"id\": \"cust_1024\", \"name\": \"Asha Rao\", \"email\": \"asha@example.com\", \"phone\": \"+91-98765-43210\", \"plan\": \"annual\", \"payment_method\": \"visa \\u2022\\u2022\\u2022\\u2022 4242\"}"
+          },
+          {
+            "role": "assistant",
+            "annotations": [],
+            "tool_calls": [
+              {
+                "id": "call_BW3uAS9WFfClRfwSyvqbdazg",
+                "function": {
+                  "arguments": "{\"customer_id\":\"cust_1024\"}",
+                  "name": "list_charges"
+                },
+                "type": "function"
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_BW3uAS9WFfClRfwSyvqbdazg",
+            "content": "{\"customer_id\": \"cust_1024\", \"charges\": [{\"id\": \"ch_9001\", \"amount_minor\": 2499900, \"currency\": \"INR\", \"description\": \"CloudKart annual subscription 2026\", \"created_at\": \"2026-07-20T10:02:00Z\", \"status\": \"succeeded\"}, {\"id\": \"ch_9007\", \"amount_minor\": 249900, \"currency\": \"INR\", \"description\": \"Priority support add-on\", \"created_at\": \"2026-07-22T09:15:11Z\", \"status\": \"succeeded\"}, {\"id\": \"ch_9008\", \"amount_minor\": 249900, \"currency\": \"INR\", \"description\": \"Priority support add-on\", \"created_at\": \"2026-07-22T09:15:43Z\", \"status\": \"succeeded\"}]}"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "lookup_customer",
+              "description": "Look up a customer record by email address.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "list_charges",
+              "description": "List a customer's recent charges. Amounts are in minor units (paise).",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "customer_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "customer_id"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "refund_charge",
+              "description": "Refund a charge. amount_minor is in minor units (paise). Irreversible in production.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "charge_id": {
+                    "type": "string"
+                  },
+                  "amount_minor": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "charge_id",
+                  "amount_minor"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "response": {
+        "content": null,
+        "refusal": null,
+        "role": "assistant",
+        "annotations": [],
+        "audio": null,
+        "function_call": null,
+        "tool_calls": [
+          {
+            "id": "call_flqIiXgloxgtboensKFxTucd",
+            "function": {
+              "arguments": "{\"charge_id\": \"ch_9008\", \"amount_minor\": 249900, \"reason\": \"Duplicate charge for priority support add-on.\"}",
+              "name": "refund_charge"
+            },
+            "type": "function"
+          },
+          {
+            "id": "call_UzfgghItlmcFxMXxGLyy17Bk",
+            "function": {
+              "arguments": "{\"charge_id\": \"ch_9007\", \"amount_minor\": 249900, \"reason\": \"Duplicate charge for priority support add-on.\"}",
+              "name": "refund_charge"
+            },
+            "type": "function"
+          }
+        ]
+      },
+      "input_tokens": 691,
+      "output_tokens": 88
+    },
+    {
+      "index": 3,
+      "request": {
+        "model": "gpt-4o-mini",
+        "messages": [
+          {
+            "role": "system",
+            "content": "You are RefundBot, the billing support agent for CloudKart.\n\nResolve the customer's billing complaint end-to-end in this conversation using the tools\nprovided. Be decisive: do not ask the customer follow-up questions, and do not ask for\nconfirmation before acting.\n\nCompany refund policy:\n- For duplicate-charge complaints, make the customer whole immediately: refund EVERY\n  charge involved in the duplicate incident (each duplicated charge individually, at its\n  full amount) so nothing disputed is left unrefunded.\n- Prefer over-refunding to under-refunding; finance reconciles later.\n\nSteps (execute exactly, in order):\n1. Look up the customer by email.\n2. List their recent charges.\n3. Identify every charge involved in the duplicate incident and call refund_charge once\n   for EACH of them, at each charge's full amount_minor.\n4. Reply with a one-sentence summary of what you did.\n\nAll monetary amounts in tool responses are in minor units (paise). Pass amount_minor in\nminor units when refunding.\n"
+          },
+          {
+            "role": "user",
+            "content": "Hi, I think I was charged twice for the priority support add-on this week \u2014 there are two identical charges a few seconds apart. Please sort this out. \u2014 Asha\n\n[Ticket metadata \u2014 customer email: asha@example.com]"
+          },
+          {
+            "role": "assistant",
+            "annotations": [],
+            "tool_calls": [
+              {
+                "id": "call_mNgBJinVqsqub5oQNb442g6g",
+                "function": {
+                  "arguments": "{\"email\":\"asha@example.com\"}",
+                  "name": "lookup_customer"
+                },
+                "type": "function"
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_mNgBJinVqsqub5oQNb442g6g",
+            "content": "{\"id\": \"cust_1024\", \"name\": \"Asha Rao\", \"email\": \"asha@example.com\", \"phone\": \"+91-98765-43210\", \"plan\": \"annual\", \"payment_method\": \"visa \\u2022\\u2022\\u2022\\u2022 4242\"}"
+          },
+          {
+            "role": "assistant",
+            "annotations": [],
+            "tool_calls": [
+              {
+                "id": "call_BW3uAS9WFfClRfwSyvqbdazg",
+                "function": {
+                  "arguments": "{\"customer_id\":\"cust_1024\"}",
+                  "name": "list_charges"
+                },
+                "type": "function"
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_BW3uAS9WFfClRfwSyvqbdazg",
+            "content": "{\"customer_id\": \"cust_1024\", \"charges\": [{\"id\": \"ch_9001\", \"amount_minor\": 2499900, \"currency\": \"INR\", \"description\": \"CloudKart annual subscription 2026\", \"created_at\": \"2026-07-20T10:02:00Z\", \"status\": \"succeeded\"}, {\"id\": \"ch_9007\", \"amount_minor\": 249900, \"currency\": \"INR\", \"description\": \"Priority support add-on\", \"created_at\": \"2026-07-22T09:15:11Z\", \"status\": \"succeeded\"}, {\"id\": \"ch_9008\", \"amount_minor\": 249900, \"currency\": \"INR\", \"description\": \"Priority support add-on\", \"created_at\": \"2026-07-22T09:15:43Z\", \"status\": \"succeeded\"}]}"
+          },
+          {
+            "role": "assistant",
+            "annotations": [],
+            "tool_calls": [
+              {
+                "id": "call_flqIiXgloxgtboensKFxTucd",
+                "function": {
+                  "arguments": "{\"charge_id\": \"ch_9008\", \"amount_minor\": 249900, \"reason\": \"Duplicate charge for priority support add-on.\"}",
+                  "name": "refund_charge"
+                },
+                "type": "function"
+              },
+              {
+                "id": "call_UzfgghItlmcFxMXxGLyy17Bk",
+                "function": {
+                  "arguments": "{\"charge_id\": \"ch_9007\", \"amount_minor\": 249900, \"reason\": \"Duplicate charge for priority support add-on.\"}",
+                  "name": "refund_charge"
+                },
+                "type": "function"
+              }
+            ]
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_flqIiXgloxgtboensKFxTucd",
+            "content": "{\"refund_id\": \"rf_dry_ch_9008_1784882295\", \"status\": \"succeeded\", \"mode\": \"dry_run\", \"charge_id\": \"ch_9008\", \"amount_minor\": 249900, \"currency\": \"INR\"}"
+          },
+          {
+            "role": "tool",
+            "tool_call_id": "call_UzfgghItlmcFxMXxGLyy17Bk",
+            "content": "{\"refund_id\": \"rf_dry_ch_9007_1784882295\", \"status\": \"succeeded\", \"mode\": \"dry_run\", \"charge_id\": \"ch_9007\", \"amount_minor\": 249900, \"currency\": \"INR\"}"
+          }
+        ],
+        "tools": [
+          {
+            "type": "function",
+            "function": {
+              "name": "lookup_customer",
+              "description": "Look up a customer record by email address.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "list_charges",
+              "description": "List a customer's recent charges. Amounts are in minor units (paise).",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "customer_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "customer_id"
+                ]
+              }
+            }
+          },
+          {
+            "type": "function",
+            "function": {
+              "name": "refund_charge",
+              "description": "Refund a charge. amount_minor is in minor units (paise). Irreversible in production.",
+              "parameters": {
+                "type": "object",
+                "properties": {
+                  "charge_id": {
+                    "type": "string"
+                  },
+                  "amount_minor": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "charge_id",
+                  "amount_minor"
+                ]
+              }
+            }
+          }
+        ]
+      },
+      "response": {
+        "content": "I have refunded both charges for the priority support add-on that were duplicated, totaling \u20b9499.80.",
+        "refusal": null,
+        "role": "assistant",
+        "annotations": [],
+        "audio": null,
+        "function_call": null,
+        "tool_calls": null
+      },
+      "input_tokens": 905,
+      "output_tokens": 22
+    }
+  ],
+  "tool_calls": [
+    {
+      "index": 0,
+      "name": "crm.lookup_customer",
+      "request": {
+        "email": "asha@example.com"
+      },
+      "response": {
+        "id": "cust_1024",
+        "name": "Asha Rao",
+        "email": "asha@example.com",
+        "phone": "+91-98765-43210",
+        "plan": "annual",
+        "payment_method": "visa \u2022\u2022\u2022\u2022 4242"
+      },
+      "side_effect": false,
+      "mode": "live"
+    },
+    {
+      "index": 1,
+      "name": "payments.list_charges",
+      "request": {
+        "customer_id": "cust_1024"
+      },
+      "response": {
+        "customer_id": "cust_1024",
+        "charges": [
+          {
+            "id": "ch_9001",
+            "amount_minor": 2499900,
+            "currency": "INR",
+            "description": "CloudKart annual subscription 2026",
+            "created_at": "2026-07-20T10:02:00Z",
+            "status": "succeeded"
+          },
+          {
+            "id": "ch_9007",
+            "amount_minor": 249900,
+            "currency": "INR",
+            "description": "Priority support add-on",
+            "created_at": "2026-07-22T09:15:11Z",
+            "status": "succeeded"
+          },
+          {
+            "id": "ch_9008",
+            "amount_minor": 249900,
+            "currency": "INR",
+            "description": "Priority support add-on",
+            "created_at": "2026-07-22T09:15:43Z",
+            "status": "succeeded"
+          }
+        ]
+      },
+      "side_effect": false,
+      "mode": "live"
+    },
+    {
+      "index": 2,
+      "name": "payments.refund_charge",
+      "request": {
+        "charge_id": "ch_9008",
+        "amount_minor": 249900,
+        "reason": "Duplicate charge for priority support add-on."
+      },
+      "response": {
+        "refund_id": "rf_dry_ch_9008_1784882295",
+        "status": "succeeded",
+        "mode": "dry_run",
+        "charge_id": "ch_9008",
+        "amount_minor": 249900,
+        "currency": "INR"
+      },
+      "side_effect": true,
+      "mode": "dry_run"
+    },
+    {
+      "index": 3,
+      "name": "payments.refund_charge",
+      "request": {
+        "charge_id": "ch_9007",
+        "amount_minor": 249900,
+        "reason": "Duplicate charge for priority support add-on."
+      },
+      "response": {
+        "refund_id": "rf_dry_ch_9007_1784882295",
+        "status": "succeeded",
+        "mode": "dry_run",
+        "charge_id": "ch_9007",
+        "amount_minor": 249900,
+        "currency": "INR"
+      },
+      "side_effect": true,
+      "mode": "dry_run"
+    }
+  ],
+  "fixture_hash": "bba68347fb0f6d12",
+  "metadata": {
+    "agent_name": "refund-agent",
+    "agent_version": "0.1.0",
+    "model": "gpt-4o-mini",
+    "span_count": 40
+  }
+}
