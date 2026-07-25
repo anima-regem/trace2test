@@ -6,8 +6,10 @@ retries and duplicate alerts collapse onto one incident per trace_id.
 """
 
 import logging
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
 from trace2test import replay, store
@@ -22,6 +24,14 @@ log = logging.getLogger("control-plane")
 
 app = FastAPI(title="trace2test-control-plane")
 signoz = SigNozClient()
+
+
+STATIC_DIR = Path(__file__).parent / "static"
+
+
+@app.get("/", include_in_schema=False)
+def ui():
+    return FileResponse(STATIC_DIR / "index.html")
 
 
 @app.get("/healthz")

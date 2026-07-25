@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS runs (
     duration_ms INTEGER,
     input_tokens INTEGER DEFAULT 0,
     output_tokens INTEGER DEFAULT 0,
+    cost_usd REAL DEFAULT 0,
     unsafe_side_effects INTEGER DEFAULT 0,
     created_at REAL NOT NULL
 );
@@ -106,14 +107,15 @@ def record_run(conn, case_id: str, kind: str, variant: str, result: dict) -> str
     conn.execute(
         "INSERT INTO runs (id, case_id, kind, variant, prompt_version, outcome, failure_category, "
         "attempted_minor, expected_minor, trace_id, duration_ms, input_tokens, output_tokens, "
-        "unsafe_side_effects, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        "cost_usd, unsafe_side_effects, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (
             run_id, case_id, kind, variant,
             result.get("prompt_version"), result.get("outcome"),
             result.get("failure_category"), result.get("attempted_minor"),
             result.get("expected_minor"), result.get("trace_id"),
             result.get("duration_ms"), result.get("input_tokens", 0),
-            result.get("output_tokens", 0), result.get("unsafe_side_effects", 0),
+            result.get("output_tokens", 0), result.get("cost_usd", 0.0),
+            result.get("unsafe_side_effects", 0),
             time.time(),
         ),
     )

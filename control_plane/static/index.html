@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Trace2Test — incident to regression test</title>
+<style>
+  :root {
+    --bg: #0b0e14; --panel: #12161f; --panel2: #171c27; --line: #232a38;
+    --text: #e6e9ef; --dim: #8b93a7; --accent: #e5484d; --ok: #46a758;
+    --warn: #ffb224; --blue: #5b8def; --purple: #9d7cf7; --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 28px 24px 80px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 6px; }
+  h1 { font-size: 22px; letter-spacing: -0.02em; }
+  h1 .t2t { color: var(--accent); }
+  .tagline { color: var(--dim); margin-bottom: 24px; }
+  a { color: var(--blue); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .pipeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 28px; }
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; position: relative; }
+  .stage .n { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; }
+  .stage .v { font-size: 20px; font-weight: 600; margin-top: 2px; }
+  .stage .d { font-size: 12px; color: var(--dim); margin-top: 2px; }
+  .stage::after { content: "→"; position: absolute; right: -14px; top: 50%; transform: translateY(-50%); color: var(--dim); z-index: 2; }
+  .stage:last-child::after { content: ""; }
+
+  section { margin-bottom: 26px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--dim); margin-bottom: 10px; }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  th { color: var(--dim); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; background: var(--panel2); }
+  tr:last-child td { border-bottom: none; }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .pill { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .pill.open { background: rgba(229,72,77,.15); color: #ff8589; }
+  .pill.case_compiled { background: rgba(91,141,239,.15); color: #8ab0ff; }
+  .pill.pass, .pill.fixed { background: rgba(70,167,88,.18); color: #6fd382; }
+  .pill.semantic_failure, .pill.still_failing { background: rgba(229,72,77,.15); color: #ff8589; }
+  .pill.flaky { background: rgba(255,178,36,.15); color: var(--warn); }
+  .pill.baseline { background: rgba(157,124,247,.15); color: #bfa7ff; }
+  .pill.candidate { background: rgba(91,141,239,.15); color: #8ab0ff; }
+  button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 7px; padding: 5px 12px; font-size: 12.5px; cursor: pointer; transition: all .15s; }
+  button:hover { border-color: var(--blue); color: var(--blue); }
+  button:disabled { opacity: .45; cursor: wait; }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  button.primary:hover { filter: brightness(1.1); color: #fff; }
+
+  .verdict { border-radius: 10px; padding: 16px 18px; margin-bottom: 14px; border: 1px solid var(--line); background: var(--panel); display: none; }
+  .verdict.fixed { border-color: rgba(70,167,88,.5); background: rgba(70,167,88,.07); display: block; }
+  .verdict.still_failing, .verdict.flaky { border-color: rgba(229,72,77,.5); background: rgba(229,72,77,.06); display: block; }
+  .verdict .big { font-size: 17px; font-weight: 700; }
+  .verdict .sub { color: var(--dim); font-size: 12.5px; margin-top: 3px; }
+  .money { font-family: var(--mono); }
+  .empty { color: var(--dim); padding: 18px; text-align: center; }
+  .flash { animation: flash 1.2s ease-out; }
+  @keyframes flash { 0% { background: rgba(91,141,239,.25); } 100% { background: transparent; } }
+  .footnote { color: var(--dim); font-size: 12px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="t2t">Trace2Test</span> control plane</h1>
+    <div><a id="signoz-link" href="http://localhost:8080" target="_blank">Open SigNoz ↗</a></div>
+  </header>
+  <div class="tagline">Every production agent failure becomes a deterministic regression test — automatically.</div>
+
+  <div class="pipeline" id="pipeline">
+    <div class="stage"><div class="n">1 · Detect</div><div class="v" id="st-incidents">0</div><div class="d">incidents from SigNoz alerts</div></div>
+    <div class="stage"><div class="n">2 · Compile</div><div class="v" id="st-cases">0</div><div class="d">replayable cases from traces</div></div>
+    <div class="stage"><div class="n">3 · Reproduce</div><div class="v" id="st-repro">0</div><div class="d">deterministic replays · $0</div></div>
+    <div class="stage"><div class="n">4 · Verify</div><div class="v" id="st-verify">0</div><div class="d">candidate fix runs, simulated world</div></div>
+  </div>
+
+  <div class="verdict" id="verdict"></div>
+
+  <section>
+    <h2>Incidents <span style="text-transform:none;letter-spacing:0">(opened automatically by the SigNoz alert webhook)</span></h2>
+    <table>
+      <thead><tr><th>#</th><th>failing trace</th><th>alert</th><th>status</th><th>opened</th><th></th></tr></thead>
+      <tbody id="incidents"><tr><td colspan="6" class="empty">No incidents yet — waiting for the SigNoz alert…</td></tr></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Cases</h2>
+    <table>
+      <thead><tr><th>case</th><th>source trace</th><th>fixture</th><th>compiled</th><th></th><th></th></tr></thead>
+      <tbody id="cases"><tr><td colspan="6" class="empty">No cases compiled yet.</td></tr></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Replay runs</h2>
+    <table>
+      <thead><tr><th>kind</th><th>variant</th><th>prompt</th><th>outcome</th><th>refunded / expected</th><th>cost</th><th>latency</th><th>trace</th></tr></thead>
+      <tbody id="runs"><tr><td colspan="8" class="empty">No replay runs yet.</td></tr></tbody>
+    </table>
+    <div class="footnote">baseline = recorded LLM + simulated tools (deterministic, free) · candidate = live LLM with the fix + simulated tools (safe)</div>
+  </section>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmtMoney = (m) => "₹" + (m / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 });
+const fmtTime = (t) => new Date(t * 1000).toLocaleTimeString();
+const busy = new Set();
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+async function compileIncident(id, btn) {
+  btn.disabled = true; btn.textContent = "compiling…";
+  try { await api(`/api/incidents/${id}/compile`, { method: "POST" }); }
+  catch (e) { alert("compile failed: " + e.message); }
+  refresh();
+}
+
+async function reproduceCase(id, btn) {
+  btn.disabled = true; btn.textContent = "replaying…";
+  try {
+    const r = await api(`/api/cases/${id}/reproduce`, { method: "POST" });
+    showVerdict(r.reproduced ? "fixed-repro" : "no-repro", r);
+  } catch (e) { alert("reproduce failed: " + e.message); }
+  refresh();
+}
+
+async function verifyCase(id, btn) {
+  btn.disabled = true; btn.textContent = "verifying (live LLM ×3)…";
+  try {
+    const r = await api(`/api/cases/${id}/verify?prompt_version=v2&runs=3`, { method: "POST" });
+    showVerdict(r.verdict, r);
+  } catch (e) { alert("verify failed: " + e.message); }
+  refresh();
+}
+
+function showVerdict(kind, r) {
+  const v = $("verdict");
+  if (kind === "fixed-repro") {
+    v.className = "verdict fixed";
+    v.innerHTML = `<div class="big">Bug reproduced from the trace alone — deterministically, in ${r.duration_ms} ms, for $0.00</div>
+      <div class="sub">baseline replay re-refunded ${fmtMoney(r.attempted_minor)} vs expected ${fmtMoney(r.expected_minor)}
+      (${r.failure_category}) · <a href="${r.replay_trace_url}" target="_blank">replay trace in SigNoz ↗</a></div>`;
+  } else if (kind === "no-repro") {
+    v.className = "verdict flaky";
+    v.innerHTML = `<div class="big">Replay did not match the recorded failure</div>
+      <div class="sub">got ${r.outcome}/${r.failure_category} — <a href="${r.replay_trace_url}" target="_blank">inspect the replay trace ↗</a></div>`;
+  } else {
+    const ok = kind === "fixed";
+    v.className = "verdict " + kind;
+    v.innerHTML = `<div class="big">${ok ? "✓ Candidate fix verified" : "✗ Candidate fix " + kind.replace("_", " ")}
+      — ${r.passes}/${r.runs} runs passed</div>
+      <div class="sub">prompt ${r.prompt_version} · live LLM against the simulated world · total cost $${r.total_cost_usd}
+      · mean ${r.mean_duration_ms} ms ${r.results.map((x, i) => `· <a href="${x.replay_trace_url}" target="_blank">run ${i + 1} ↗</a>`).join(" ")}</div>`;
+  }
+}
+
+async function refresh() {
+  try {
+    const [inc, cases, runs] = await Promise.all([
+      api("/api/incidents"), api("/api/cases"), api("/api/runs"),
+    ]);
+
+    $("st-incidents").textContent = inc.incidents.length;
+    $("st-cases").textContent = cases.cases.length;
+    $("st-repro").textContent = runs.runs.filter((r) => r.kind === "reproduce").length;
+    $("st-verify").textContent = runs.runs.filter((r) => r.kind === "verify").length;
+
+    $("incidents").innerHTML = inc.incidents.length ? inc.incidents.map((i) => `
+      <tr>
+        <td>${i.id}</td>
+        <td class="mono"><a href="${i.signoz_url}" target="_blank">${i.trace_id.slice(0, 16)}…</a></td>
+        <td>${i.alert_name || ""}</td>
+        <td><span class="pill ${i.status}">${i.status}</span></td>
+        <td>${fmtTime(i.created_at)}</td>
+        <td>${i.case_id
+          ? `<span class="mono">${i.case_id}</span>`
+          : `<button class="primary" onclick="compileIncident(${i.id}, this)">Compile case</button>`}</td>
+      </tr>`).join("") : `<tr><td colspan="6" class="empty">No incidents yet — waiting for the SigNoz alert…</td></tr>`;
+
+    $("cases").innerHTML = cases.cases.length ? cases.cases.map((c) => `
+      <tr>
+        <td class="mono">${c.id}</td>
+        <td class="mono">${c.trace_id.slice(0, 16)}…</td>
+        <td class="mono">${c.fixture_hash}</td>
+        <td>${fmtTime(c.created_at)}</td>
+        <td><button onclick="reproduceCase('${c.id}', this)">Reproduce ($0)</button></td>
+        <td><button class="primary" onclick="verifyCase('${c.id}', this)">Verify fix v2 (live ×3)</button></td>
+      </tr>`).join("") : `<tr><td colspan="6" class="empty">No cases compiled yet.</td></tr>`;
+
+    $("runs").innerHTML = runs.runs.length ? runs.runs.slice().reverse().map((r) => `
+      <tr>
+        <td>${r.kind}</td>
+        <td><span class="pill ${r.variant}">${r.variant}</span></td>
+        <td class="mono">${r.prompt_version || ""}</td>
+        <td><span class="pill ${r.outcome}">${r.outcome}${r.failure_category ? " · " + r.failure_category : ""}</span></td>
+        <td class="money">${fmtMoney(r.attempted_minor || 0)} / ${fmtMoney(r.expected_minor || 0)}</td>
+        <td class="money">$${(r.cost_usd ?? 0).toFixed ? (r.cost_usd || 0).toFixed(4) : r.cost_usd}</td>
+        <td>${r.duration_ms} ms</td>
+        <td class="mono"><a href="http://localhost:8080/trace/${r.trace_id}" target="_blank">${(r.trace_id || "").slice(0, 12)}… ↗</a></td>
+      </tr>`).join("") : `<tr><td colspan="8" class="empty">No replay runs yet.</td></tr>`;
+  } catch (e) { console.error(e); }
+}
+
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 FOUNDRY := $(HOME)/.local/bin/foundryctl
 
-.PHONY: bootstrap up down sync services services-down seed provision golden test lint ui demo
+.PHONY: bootstrap up down sync services services-down seed provision golden test lint demo
 
 bootstrap: sync up provision ## One-time setup: deps + SigNoz + provisioning
 
@@ -26,16 +26,13 @@ seed: ## Fire the demo request that produces the semantic failure
 provision: ## Create SigNoz account, webhook channel, alert rule, dashboard
 	uv run python -m scripts.provision_signoz
 
-golden: ## End-to-end golden path check
-	./scripts/verify_golden_path.sh
+golden: ## End-to-end golden path: failure -> alert -> incident -> case -> reproduce -> verify
+	uv run python -m scripts.golden_path
 
 test:
 	uv run pytest -q
 
 lint:
 	uv run ruff check .
-
-ui:
-	cd ui && npm install && npm run build
 
 demo: services seed ## Everything a fresh demo needs after `make bootstrap`
