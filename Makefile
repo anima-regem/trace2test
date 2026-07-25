@@ -21,10 +21,10 @@ services-down:
 	./scripts/dev_down.sh
 
 seed: ## Fire the demo request that produces the semantic failure
-	uv run python scripts/seed_demo.py
+	uv run python -m scripts.seed_demo
 
 provision: ## Create SigNoz account, webhook channel, alert rule, dashboard
-	uv run python scripts/provision_signoz.py
+	uv run python -m scripts.provision_signoz
 
 golden: ## End-to-end golden path check
 	./scripts/verify_golden_path.sh
