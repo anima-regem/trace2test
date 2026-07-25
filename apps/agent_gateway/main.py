@@ -16,7 +16,7 @@ import time
 import httpx
 from fastapi import FastAPI
 from openai import OpenAI
-from opentelemetry import trace
+from opentelemetry import baggage
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from opentelemetry.instrumentation.httpx import HTTPXClientInstrumentor
 from pydantic import BaseModel, Field
@@ -25,7 +25,7 @@ from trace2test import contract as c
 from trace2test.config import CRM_URL, OPENAI_MODEL, OTLP_ENDPOINT, PAYMENTS_URL, PROMPTS_DIR
 from trace2test.telemetry import bounded_json, current_trace_id, setup_telemetry
 
-tracer, meter = setup_telemetry("agent-gateway", OTLP_ENDPOINT)
+tracer, meter = setup_telemetry(os.getenv("SERVICE_NAME", "agent-gateway"), OTLP_ENDPOINT)
 HTTPXClientInstrumentor().instrument()
 
 try:  # official gen_ai.* semconv spans for the OpenAI client
@@ -44,6 +44,13 @@ eval_failures = meter.create_counter(c.METRIC_EVAL_FAILURES, unit="1")
 
 AGENT_NAME = "refund-agent"
 AGENT_VERSION = "0.1.0"
+
+# Pre-register the series at zero: a counter born at 1 after a process restart never
+# shows a rate increase, so the SigNoz threshold alert would stay silent.
+_boot_attrs = {"agent.name": AGENT_NAME, "agent.prompt_version": os.getenv("PROMPT_VERSION", "v1")}
+eval_total.add(0, _boot_attrs)
+for _cat in (c.CATEGORY_WRONG_AMOUNT, c.CATEGORY_MULTIPLE_REFUNDS, c.CATEGORY_NO_REFUND):
+    eval_failures.add(0, {**_boot_attrs, "eval.failure_category": _cat})
 MAX_TOOL_ROUNDS = 6
 
 TOOLS_SCHEMA = [
@@ -251,19 +258,24 @@ def agent_run(req: RunRequest) -> RunResponse:
         run_span.set_attribute(c.ATTR_ATTEMPTED_REFUND, attempted_total)
         run_span.set_attribute(c.ATTR_EXPECTED_REFUND, expected)
 
-        metric_attrs = {"agent.name": AGENT_NAME, "agent.prompt_version": req.prompt_version}
-        eval_total.add(1, metric_attrs)
-        if outcome != c.OUTCOME_PASS:
-            eval_failures.add(1, {**metric_attrs, "eval.failure_category": category or "unknown"})
-            log.error(
-                "POLICY VIOLATION [%s]: agent attempted refund of %s minor units, expected %s "
-                "(customer=%s, prompt=%s)",
-                category,
-                attempted_total,
-                expected,
-                req.customer_email,
-                req.prompt_version,
-            )
+        # Replay runs must not feed the detection loop: their failures are expected
+        # (that is the point of reproducing) and would re-trigger the SigNoz alert.
+        run_mode = baggage.get_baggage("trace2test.mode") or "live"
+        run_span.set_attribute("agent.mode", run_mode)
+        if run_mode != "replay":
+            metric_attrs = {"agent.name": AGENT_NAME, "agent.prompt_version": req.prompt_version}
+            eval_total.add(1, metric_attrs)
+            if outcome != c.OUTCOME_PASS:
+                eval_failures.add(1, {**metric_attrs, "eval.failure_category": category or "unknown"})
+                log.error(
+                    "POLICY VIOLATION [%s]: agent attempted refund of %s minor units, expected %s "
+                    "(customer=%s, prompt=%s)",
+                    category,
+                    attempted_total,
+                    expected,
+                    req.customer_email,
+                    req.prompt_version,
+                )
 
         return RunResponse(
             trace_id=current_trace_id(),

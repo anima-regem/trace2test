@@ -23,10 +23,12 @@ def webhook_url() -> str:
 
 # Verified against SigNoz v0.134: schemaVersion v2alpha1 + version v5 on POST /api/v1/rules.
 # notificationSettings is required — v2alpha1 rules are rejected without it.
+# Trace-based: counts eval.outcome spans marked semantic_failure (replays excluded via
+# trace2test.mode). Span counts avoid metric temporality/cache pitfalls entirely.
 ALERT_RULE = {
     "schemaVersion": "v2alpha1",
     "alert": ALERT_NAME,
-    "alertType": "METRIC_BASED_ALERT",
+    "alertType": "TRACES_BASED_ALERT",
     "ruleType": "threshold_rule",
     "version": "v5",
     "evalWindow": "5m0s",
@@ -40,17 +42,17 @@ ALERT_RULE = {
                     "type": "builder_query",
                     "spec": {
                         "name": "A",
-                        "signal": "metrics",
+                        "signal": "traces",
                         "stepInterval": 60,
                         "disabled": False,
-                        "aggregations": [
-                            {
-                                "metricName": "agent.eval.failures",
-                                "timeAggregation": "rate",
-                                "spaceAggregation": "sum",
-                            }
-                        ],
-                        "filter": {"expression": ""},
+                        "aggregations": [{"expression": "count()"}],
+                        "filter": {
+                            "expression": (
+                                "name = 'eval.outcome' "
+                                "AND agent.outcome = 'semantic_failure' "
+                                "AND trace2test.mode NOT EXISTS"
+                            )
+                        },
                         "having": {"expression": ""},
                     },
                 }
@@ -77,8 +79,8 @@ ALERT_RULE = {
     "annotations": {
         "summary": "An agent run was evaluated as a semantic failure.",
         "description": (
-            "agent.eval.failures increased. Trace2Test will pull the failing trace and "
-            "open an incident automatically."
+            "An eval.outcome span reported semantic_failure. Trace2Test will pull the "
+            "failing trace and open an incident automatically."
         ),
     },
     "notificationSettings": {"groupBy": [], "renotify": {"enabled": False}},

@@ -5,9 +5,8 @@ import time
 
 from fastapi import FastAPI, HTTPException
 from opentelemetry import trace
-from pydantic import BaseModel
-
 from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+from pydantic import BaseModel
 
 from trace2test.config import OTLP_ENDPOINT
 from trace2test.telemetry import setup_telemetry

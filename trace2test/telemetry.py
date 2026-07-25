@@ -6,6 +6,7 @@ Sets up traces, metrics, and logs over OTLP/HTTP, plus a processor that copies
 
 import json
 import logging
+import uuid
 
 from opentelemetry import metrics, trace
 from opentelemetry._logs import set_logger_provider
@@ -15,8 +16,8 @@ from opentelemetry.exporter.otlp.proto.http.metric_exporter import OTLPMetricExp
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
 from opentelemetry.sdk._logs import LoggerProvider, LoggingHandler
 from opentelemetry.sdk._logs.export import BatchLogRecordProcessor
-from opentelemetry.sdk.metrics import MeterProvider
-from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
+from opentelemetry.sdk.metrics import Counter, MeterProvider
+from opentelemetry.sdk.metrics.export import AggregationTemporality, PeriodicExportingMetricReader
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import SpanProcessor, TracerProvider
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
@@ -35,7 +36,9 @@ class BaggageToAttributesProcessor(SpanProcessor):
 
 def setup_telemetry(service_name: str, otlp_endpoint: str) -> tuple[trace.Tracer, metrics.Meter]:
     """Initialise global OTel providers. Call once per process, before FastAPI app import."""
-    resource = Resource.create({"service.name": service_name})
+    resource = Resource.create(
+        {"service.name": service_name, "service.instance.id": uuid.uuid4().hex[:12]}
+    )
 
     tracer_provider = TracerProvider(resource=resource)
     tracer_provider.add_span_processor(BaggageToAttributesProcessor())
@@ -48,7 +51,13 @@ def setup_telemetry(service_name: str, otlp_endpoint: str) -> tuple[trace.Tracer
         resource=resource,
         metric_readers=[
             PeriodicExportingMetricReader(
-                OTLPMetricExporter(endpoint=f"{otlp_endpoint}/v1/metrics"),
+                # Delta temporality: each export carries the increment itself, so
+                # SigNoz rate/increase alerts survive process restarts and multiple
+                # emitters without cumulative reset-detection heuristics.
+                OTLPMetricExporter(
+                    endpoint=f"{otlp_endpoint}/v1/metrics",
+                    preferred_temporality={Counter: AggregationTemporality.DELTA},
+                ),
                 export_interval_millis=5_000,
             )
         ],

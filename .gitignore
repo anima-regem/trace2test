@@ -18,6 +18,8 @@ ui/dist/
 # Local state
 data/
 *.db
+cases/
+logs/
 
 # OS
 .DS_Store

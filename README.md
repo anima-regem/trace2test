@@ -106,7 +106,7 @@ control_plane/       FastAPI control plane + single-file UI
 prompts/             v1.txt (the bug) and v2.txt (the fix)
 scripts/             dev_up/down, provisioning, seed, golden path
 casting.yaml         Foundry deployment of SigNoz + SigNoz MCP
-docs/                design notes, decision log, contract spec
+docs/                telemetry contract spec, 3-minute demo script
 ```
 
 ## Design notes

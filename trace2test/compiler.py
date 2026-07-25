@@ -13,7 +13,6 @@ and everything the verifier needs to judge a candidate fix.
 import hashlib
 import json
 import time
-from pathlib import Path
 
 from trace2test import contract as c
 from trace2test.config import CASES_DIR, SIGNOZ_URL

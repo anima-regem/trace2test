@@ -209,6 +209,18 @@ class SigNozClient:
                                     "op": "=",
                                     "value": "semantic_failure",
                                 },
+                                {
+                                    # replays intentionally reproduce failures; they are
+                                    # not new incidents
+                                    "key": {
+                                        "key": "trace2test.mode",
+                                        "dataType": "string",
+                                        "type": "tag",
+                                        "isColumn": False,
+                                    },
+                                    "op": "nexists",
+                                    "value": "",
+                                },
                             ],
                         },
                         "selectColumns": [
@@ -276,7 +288,13 @@ class SigNozClient:
             x for x in self.list_rules() if x.get("alert") == rule.get("alert")
         ]
         if existing:
-            return existing[0]
+            rule_id = existing[0].get("id")
+            r = self._request("PUT", f"/api/v1/rules/{rule_id}", json=rule)
+            if r.status_code >= 300:
+                raise SigNozError(
+                    f"rule update failed: HTTP {r.status_code} {r.text[:300]}"
+                )
+            return r.json()
         r = self._request("POST", "/api/v1/rules", json=rule)
         if r.status_code >= 300:
             raise SigNozError(f"rule create failed: HTTP {r.status_code} {r.text[:300]}")

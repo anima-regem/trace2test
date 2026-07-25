@@ -26,6 +26,7 @@ start crm-svc        8102 apps.crm_svc.main:app
 start payments-svc   8101 apps.payments_svc.main:app
 start agent-gateway  8100 apps.agent_gateway.main:app
 start agent-replay   8110 apps.agent_gateway.main:app \
+  SERVICE_NAME=agent-replay \
   OPENAI_BASE_URL=http://localhost:8788/v1 \
   OPENAI_API_KEY=recorded-world \
   PAYMENTS_URL=http://localhost:8788/tools/payments \

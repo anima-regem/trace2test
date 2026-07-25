@@ -16,7 +16,6 @@ Refunds NEVER touch a real system here: recorded responses are replayed, novel r
 attempts get a synthesized 'simulated' response.
 """
 
-import json
 import logging
 import os
 import time

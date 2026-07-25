@@ -10,8 +10,8 @@ import time
 
 import httpx
 
-from trace2test.config import AGENT_URL, CONTROL_PLANE_URL, SIGNOZ_URL
 from scripts.seed_demo import PAYLOAD
+from trace2test.config import AGENT_URL, CONTROL_PLANE_URL, SIGNOZ_URL
 
 STEP = 0
 
